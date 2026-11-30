@@ -298,36 +298,22 @@ window.__ModuleLoader__.load({
     }
 
     const buttonStyle = {
-      height: 26,
       padding: '0 8px',
-      boxSizing: 'border-box',
-      border: '1px solid var(--dsw-alias-border-l1)',
-      borderRadius: 6,
-      background: 'var(--dsw-alias-bg-base)',
-      color: 'var(--dsw-alias-label-primary)',
-      fontSize: 12,
-      fontFamily: 'inherit',
-      cursor: 'pointer',
     }
 
     const smallButtonStyle = {
-      ...buttonStyle,
-      height: 26,
       padding: '0 10px',
     }
 
     const inputStyle = {
       width: '100%',
-      height: 28,
+      height: 26,
       padding: '0 8px',
       boxSizing: 'border-box',
-      border: '1px solid var(--dsw-alias-border-l1)',
       borderRadius: 6,
-      background: 'var(--dsw-alias-bg-base)',
       color: 'var(--dsw-alias-label-primary)',
       fontSize: 12,
       fontFamily: 'inherit',
-      outline: 'none',
     }
 
     const noticeStyle = {
@@ -352,6 +338,206 @@ window.__ModuleLoader__.load({
       gap: 6,
       color: 'var(--dsw-alias-label-secondary)',
       fontSize: 12,
+    }
+
+    const CSS = `
+.dwp-settings-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-family: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.dwp-settings-button:hover {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+.dwp-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.dwp-icon-button:hover {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+.dwp-button {
+  height: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.dwp-button:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+.dwp-input {
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
+}
+.dwp-input:focus {
+  border-color: var(--dsw-alias-brand-primary);
+}
+.dwp-icon-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  text-decoration: none;
+}
+.dwp-icon-link:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+.dwp-settings-tab {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+.dwp-settings-tab:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+.dwp-button:focus-visible,
+.dwp-icon-button:focus-visible,
+.dwp-settings-button:focus-visible,
+.dwp-settings-tab:focus-visible,
+.dwp-icon-link:focus-visible,
+.dwp-input:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+.dwp-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.dwp-sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dwp-warning {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-state-warn-primary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.dwp-page-list {
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.dwp-page-row {
+  display: grid;
+  grid-template-columns: minmax(60px, 0.9fr) minmax(90px, 1.6fr) auto auto auto;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+.dwp-page-row:first-child {
+  border-top: 0;
+}
+.dwp-add-row {
+  grid-template-columns: minmax(60px, 0.9fr) minmax(90px, 1.6fr) auto auto;
+  background: var(--dsw-alias-bg-base);
+}
+.dwp-page-row > .dwp-input {
+  min-width: 0;
+}
+.dwp-page-error {
+  grid-column: 1 / -1;
+}
+@container (max-width: 520px) {
+  .dwp-page-row {
+    grid-template-columns: 1fr auto auto;
+  }
+  .dwp-page-name,
+  .dwp-page-url {
+    grid-column: 1 / -1;
+  }
+  .dwp-add-row {
+    grid-template-columns: 1fr auto auto;
+  }
+}
+`
+
+    function GearIcon({ size }) {
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        style: { display: 'block' },
+      },
+        h('circle', { cx: 12, cy: 12, r: 3 }),
+        h('path', {
+          d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z',
+        }),
+      )
     }
 
     function PageIcon({ page, size, active }) {
@@ -447,6 +633,7 @@ window.__ModuleLoader__.load({
       const [reloadNonce, setReloadNonce] = React.useState(0)
       const [everMounted, setEverMounted] = React.useState(false)
       const [settingsOpen, setSettingsOpen] = React.useState(false)
+      const settingsButtonRef = React.useRef(null)
       const rect = state === undefined ? null : state.rect
       const visible = state !== undefined && state.active && rect !== null
       const showFrame = everMounted || rect !== null
@@ -502,17 +689,26 @@ window.__ModuleLoader__.load({
         setReloadNonce(value => value + 1)
       }
 
+      const closeSettings = () => {
+        setSettingsOpen(false)
+        requestAnimationFrame(() => {
+          const button = settingsButtonRef.current
+          if (button !== null) button.focus()
+        })
+      }
+
       const draftUrl = normalizeUrl(draft)
       const externalUrl = draftUrl === null ? url : draftUrl
 
       const toolbar = showToolbar ? h('form', {
         onSubmit: submit,
+        inert: settingsOpen ? '' : undefined,
         style: {
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
+          gap: 4,
           flex: '0 0 auto',
-          padding: '6px 8px',
+          padding: '4px 8px',
           borderBottom: '1px solid var(--dsw-alias-border-l1)',
           background: 'var(--dsw-alias-bg-layer-1)',
           pointerEvents: visible ? 'auto' : 'none',
@@ -530,19 +726,26 @@ window.__ModuleLoader__.load({
           spellCheck: false,
           autoCapitalize: 'off',
           autoCorrect: 'off',
+          className: 'dwp-input',
           style: {
             ...inputStyle,
             flex: 1,
             minWidth: 0,
-            borderColor: invalid ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-border-l1)',
+            borderColor: invalid ? 'var(--dsw-alias-state-error-primary)' : undefined,
           },
         }),
-        h('button', { type: 'submit', title: tr('go'), style: buttonStyle }, tr('go')),
+        h('button', {
+          type: 'submit',
+          title: tr('go'),
+          className: 'dwp-button',
+          style: buttonStyle,
+        }, tr('go')),
         h('button', {
           type: 'button',
           onClick: reload,
           title: tr('reload'),
           'aria-label': tr('reload'),
+          className: 'dwp-button',
           style: buttonStyle,
         }, '↻'),
         h('a', {
@@ -551,48 +754,31 @@ window.__ModuleLoader__.load({
           rel: 'noopener noreferrer',
           title: tr('openBrowser'),
           'aria-label': tr('openBrowser'),
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 28,
-            height: 26,
-            boxSizing: 'border-box',
-            border: '1px solid var(--dsw-alias-border-l1)',
-            borderRadius: 6,
-            background: 'var(--dsw-alias-bg-base)',
-            color: 'var(--dsw-alias-label-primary)',
-            fontSize: 13,
-            textDecoration: 'none',
-          },
+          className: 'dwp-icon-link',
         }, '↗'),
         h('button', {
+          ref: settingsButtonRef,
           type: 'button',
           onClick: () => setSettingsOpen(true),
-          title: tr('settings'),
-          'aria-label': tr('settings'),
-          style: buttonStyle,
-        }, '⋯'),
+          title: tr('settingsButton'),
+          'aria-label': tr('settingsButton'),
+          className: 'dwp-settings-button',
+        }, h(GearIcon, { size: 14 }), tr('settingsButton')),
       ) : null
 
-      const floatingGear = !showToolbar && !settingsOpen ? h('button', {
+      const floatingGear = !showToolbar ? h('button', {
+        ref: settingsButtonRef,
         type: 'button',
         onClick: () => setSettingsOpen(true),
-        title: tr('settings'),
-        'aria-label': tr('settings'),
+        title: tr('settingsButton'),
+        'aria-label': tr('settingsButton'),
+        className: 'dwp-settings-tab',
+        inert: settingsOpen ? '' : undefined,
         style: {
-          ...buttonStyle,
-          position: 'absolute',
-          top: 8,
-          right: 8,
-          zIndex: 2,
-          width: 26,
-          height: 26,
-          padding: 0,
-          opacity: 0.65,
-          pointerEvents: visible ? 'auto' : 'none',
+          visibility: settingsOpen ? 'hidden' : 'visible',
+          pointerEvents: visible && !settingsOpen ? 'auto' : 'none',
         },
-      }, '⋯') : null
+      }, h(GearIcon, { size: 15 })) : null
 
       return h('div', {
         'data-web-panel-surface': page.id,
@@ -635,6 +821,7 @@ window.__ModuleLoader__.load({
             src: url,
             title: page.title,
             allow: 'clipboard-read; clipboard-write; fullscreen; microphone; camera',
+            inert: settingsOpen ? '' : undefined,
             onLoad: () => {
               setReady(true)
               setSlow(false)
@@ -646,11 +833,11 @@ window.__ModuleLoader__.load({
               width: '100%',
               border: 0,
               background: 'var(--dsw-alias-bg-base)',
-              pointerEvents: visible ? 'auto' : 'none',
+              pointerEvents: visible && !settingsOpen ? 'auto' : 'none',
             },
           }) : null,
           floatingGear,
-          settingsOpen ? h(PageSettings, { onClose: () => setSettingsOpen(false) }) : null,
+          settingsOpen ? h(PageSettings, { onClose: closeSettings }) : null,
         ),
       )
     }
@@ -658,6 +845,7 @@ window.__ModuleLoader__.load({
     function PageSettings({ onClose }) {
       const [, bump] = React.useState(0)
       const closeRef = React.useRef(null)
+      const sheetRef = React.useRef(null)
       React.useEffect(() => controller.subscribe(() => bump(count => count + 1)), [])
       React.useEffect(() => {
         if (closeRef.current !== null) closeRef.current.focus()
@@ -665,6 +853,7 @@ window.__ModuleLoader__.load({
       const pages = controller.pages
 
       return h('div', {
+        ref: sheetRef,
         role: 'dialog',
         'aria-modal': 'true',
         'aria-label': tr('settings'),
@@ -672,6 +861,23 @@ window.__ModuleLoader__.load({
           if (event.key === 'Escape') {
             event.stopPropagation()
             onClose()
+            return
+          }
+          if (event.key !== 'Tab') return
+          const root = sheetRef.current
+          if (root === null) return
+          const focusables = Array.from(root.querySelectorAll(
+            'button, input, a[href], select, textarea, [tabindex]:not([tabindex="-1"])',
+          )).filter(element => !element.disabled)
+          if (focusables.length === 0) return
+          const first = focusables[0]
+          const last = focusables[focusables.length - 1]
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault()
+            last.focus()
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
           }
         },
         style: {
@@ -685,18 +891,17 @@ window.__ModuleLoader__.load({
           pointerEvents: 'auto',
         },
       },
-        h('div', {
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            flex: '0 0 auto',
-            padding: '10px 12px',
-            borderBottom: '1px solid var(--dsw-alias-border-l1)',
-            background: 'var(--dsw-alias-bg-layer-1)',
-          },
-        },
-          h('strong', { style: { fontSize: 13 } }, tr('settings')),
+        h('div', { className: 'dwp-sheet-header' },
+          h('strong', {
+            style: {
+              fontSize: 13,
+              fontWeight: 600,
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            },
+          }, tr('settings')),
           h('span', {
             style: {
               color: 'var(--dsw-alias-label-secondary)',
@@ -714,36 +919,22 @@ window.__ModuleLoader__.load({
             onClick: onClose,
             title: tr('close'),
             'aria-label': tr('close'),
-            style: { ...smallButtonStyle, marginLeft: 'auto' },
+            className: 'dwp-icon-button',
           }, '×'),
         ),
-        controller.storageFailed ? h('div', {
-          style: {
-            flex: '0 0 auto',
-            padding: '8px 12px',
-            borderBottom: '1px solid var(--dsw-alias-border-l1)',
-            background: 'var(--dsw-alias-bg-layer-1)',
-            color: 'var(--dsw-alias-state-error-primary)',
-            fontSize: 11,
-            lineHeight: 1.4,
-          },
-        }, tr('storageFailed')) : null,
+        controller.storageFailed ? h('div', { className: 'dwp-warning' }, tr('storageFailed')) : null,
         h('div', {
-          style: {
-            flex: 1,
-            overflowY: 'auto',
-            padding: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          },
+          className: 'dwp-sheet-body',
+          style: { flex: 1, minHeight: 0, overflowY: 'auto' },
         },
-          pages.map(page => h(PageRow, {
-            key: `${page.id}:${page.title}:${page.url}:${page.toolbar}`,
-            page,
-            canRemove: pages.length > 1,
-          })),
-          h(AddPage),
+          h('div', { className: 'dwp-page-list' },
+            pages.map(page => h(PageRow, {
+              key: page.id,
+              page,
+              canRemove: pages.length > 1,
+            })),
+            h(AddPage),
+          ),
         ),
       )
     }
@@ -756,7 +947,7 @@ window.__ModuleLoader__.load({
 
       const save = () => {
         const result = controller.update(page.id, { title, url, toolbar })
-        if (!result.ok) setError(result.error)
+        setError(result.ok ? null : result.error)
       }
 
       const remove = () => {
@@ -764,22 +955,13 @@ window.__ModuleLoader__.load({
         if (!result.ok) setError(result.error)
       }
 
-      return h('div', {
-        style: {
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-          padding: 10,
-          border: '1px solid var(--dsw-alias-border-l1)',
-          borderRadius: 8,
-          background: 'var(--dsw-alias-bg-layer-1)',
-        },
-      },
+      return h('div', { className: 'dwp-page-row' },
         h('input', {
           value: title,
           onChange: event => setTitle(event.target.value),
           placeholder: tr('name'),
           'aria-label': tr('name'),
+          className: 'dwp-input dwp-page-name',
           style: inputStyle,
         }),
         h('input', {
@@ -790,9 +972,10 @@ window.__ModuleLoader__.load({
           spellCheck: false,
           autoCapitalize: 'off',
           autoCorrect: 'off',
+          className: 'dwp-input dwp-page-url',
           style: inputStyle,
         }),
-        h('label', { style: checkStyle },
+        h('label', { className: 'dwp-check', style: checkStyle },
           h('input', {
             type: 'checkbox',
             checked: toolbar,
@@ -801,22 +984,26 @@ window.__ModuleLoader__.load({
           }),
           tr('toolbar'),
         ),
-        h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 6 } },
-          h('button', { type: 'button', onClick: save, style: smallButtonStyle }, tr('save')),
-          h('button', {
-            type: 'button',
-            onClick: remove,
-            disabled: !canRemove,
-            title: canRemove ? tr('remove') : tr('lastPage'),
-            style: {
-              ...smallButtonStyle,
-              color: canRemove ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-secondary)',
-              opacity: canRemove ? 1 : 0.5,
-              cursor: canRemove ? 'pointer' : 'not-allowed',
-            },
-          }, tr('remove')),
-        ),
-        error ? h('div', { style: errorStyle }, tr(error)) : null,
+        h('button', {
+          type: 'button',
+          onClick: save,
+          className: 'dwp-button',
+          style: smallButtonStyle,
+        }, tr('save')),
+        h('button', {
+          type: 'button',
+          onClick: remove,
+          disabled: !canRemove,
+          title: canRemove ? tr('remove') : tr('lastPage'),
+          className: 'dwp-button',
+          style: {
+            ...smallButtonStyle,
+            color: canRemove ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-secondary)',
+            opacity: canRemove ? 1 : 0.5,
+            cursor: canRemove ? 'pointer' : 'not-allowed',
+          },
+        }, tr('remove')),
+        error ? h('div', { className: 'dwp-page-error', style: errorStyle }, tr(error)) : null,
       )
     }
 
@@ -841,21 +1028,15 @@ window.__ModuleLoader__.load({
 
       return h('form', {
         onSubmit: submit,
-        style: {
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-          padding: 10,
-          border: '1px dashed var(--dsw-alias-border-l2)',
-          borderRadius: 8,
-        },
+        'aria-label': tr('newPage'),
+        className: 'dwp-page-row dwp-add-row',
       },
-        h('strong', { style: { fontSize: 12 } }, tr('newPage')),
         h('input', {
           value: title,
           onChange: event => setTitle(event.target.value),
           placeholder: tr('name'),
           'aria-label': tr('name'),
+          className: 'dwp-input dwp-page-name',
           style: inputStyle,
         }),
         h('input', {
@@ -866,9 +1047,10 @@ window.__ModuleLoader__.load({
           spellCheck: false,
           autoCapitalize: 'off',
           autoCorrect: 'off',
+          className: 'dwp-input dwp-page-url',
           style: inputStyle,
         }),
-        h('label', { style: checkStyle },
+        h('label', { className: 'dwp-check', style: checkStyle },
           h('input', {
             type: 'checkbox',
             checked: toolbar,
@@ -877,8 +1059,12 @@ window.__ModuleLoader__.load({
           }),
           tr('toolbar'),
         ),
-        h('button', { type: 'submit', style: smallButtonStyle }, tr('add')),
-        error ? h('div', { style: errorStyle }, tr(error)) : null,
+        h('button', {
+          type: 'submit',
+          className: 'dwp-button',
+          style: smallButtonStyle,
+        }, tr('add')),
+        error ? h('div', { className: 'dwp-page-error', style: errorStyle }, tr(error)) : null,
       )
     }
 
@@ -886,6 +1072,12 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         controller.ctx = ctx
+        let disposeStyles = () => {}
+        try {
+          if (typeof styles !== 'undefined') disposeStyles = styles.insert(CSS)
+        } catch {
+          /* Inline styles remain usable if the stylesheet cannot be inserted. */
+        }
         const disposeLocale = []
         const dictionaries = [
           ['en', {
@@ -895,7 +1087,8 @@ window.__ModuleLoader__.load({
             openBrowser: 'Open in browser',
             invalidUrl: 'Enter an http(s) URL.',
             slowHint: 'If this stays blank, the site may refuse to be embedded; use the arrow to open it in your browser.',
-            settings: 'Pages',
+            settings: 'Page settings',
+            settingsButton: 'Settings',
             settingsHint: 'Stored on this machine',
             name: 'Name',
             url: 'URL',
@@ -915,7 +1108,8 @@ window.__ModuleLoader__.load({
             openBrowser: '在浏览器中打开',
             invalidUrl: '请输入 http(s) 地址。',
             slowHint: '如果一直空白，该站点可能不允许被嵌入，请用箭头在浏览器中打开。',
-            settings: '页面',
+            settings: '页面设置',
+            settingsButton: '设置',
             settingsHint: '保存在本机',
             name: '名称',
             url: 'URL',
@@ -954,6 +1148,7 @@ window.__ModuleLoader__.load({
           pageVersions.clear()
           pageVersionListeners.clear()
           for (const dispose of disposeLocale) dispose()
+          disposeStyles()
         }
       },
     }
