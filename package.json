@@ -1,19 +1,22 @@
 {
-  "name": "@local/open-webui-panel",
-  "version": "1.0.0",
+  "name": "@local/dsh-web-panel",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Embed an Open WebUI instance as a keep-alive left-sidebar panel in DeepSeek Harness.",
+  "description": "A multi-entry, keep-alive web page panel for DeepSeek Harness.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zhaochunqi/dsh-open-webui-panel.git"
+    "url": "git+https://github.com/zhaochunqi/dsh-web-panel.git"
   },
   "keywords": [
     "dsh",
     "dsh-plugin",
-    "open-webui",
-    "web-ui"
+    "web",
+    "iframe",
+    "browser",
+    "panel",
+    "open-webui"
   ],
   "exports": {
     ".": "./index.js",

@@ -1,80 +1,404 @@
 window.__ModuleLoader__.load({
-  id: '@local/open-webui-panel',
+  id: '@local/dsh-web-panel',
   factory(require) {
     const React = require('react')
     const h = React.createElement
 
-    const PANEL_ID = 'open-webui'
-    const SURFACE_ID = 'open-webui-surface'
-    const NS = 'openWebUiPanel'
-    const WEBUI_URL = 'https://chat.mac.zhaochunqi.com/'
+    const NS = 'dshWebPanel'
+    const SIDEBAR_PREFIX = 'web-panel:'
+    const SURFACE_PREFIX = 'web-panel-surface:'
+    const STORAGE_KEY = 'dsh-web-panel:pages:v1'
+    const DEFAULT_PAGES = [
+      {
+        id: 'open-webui',
+        title: 'Open WebUI',
+        url: 'https://chat.mac.zhaochunqi.com/',
+        toolbar: false,
+      },
+    ]
     let tr = key => key
 
-    /*
-     * The `main` slot unmounts its occupant when another panel is selected, so
-     * the iframe lives in `shell.overlay` instead and stays mounted for the
-     * life of the page. The `main` occupant is only a seat: it reports where
-     * the panel body is, and the overlay follows that rectangle, hiding (not
-     * unmounting) while another panel owns the main column.
-     */
-    const surface = { active: false, rect: null, ready: false }
-    const surfaceListeners = new Set()
-    function notifySurface() {
-      for (const listener of surfaceListeners) listener()
+    function normalizeUrl(input) {
+      const raw = String(input === undefined || input === null ? '' : input).trim()
+      if (raw === '') return null
+      const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(raw)
+      if (scheme !== null && !/^https?$/i.test(scheme[1])) {
+        // A bare host:port such as localhost:3000 is not a scheme.
+        const rest = raw.slice(scheme[0].length)
+        if (!/^\d+(?:[/?#]|$)/.test(rest)) return null
+      }
+      const value = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
+      try {
+        const parsed = new URL(value)
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+        return parsed.href
+      } catch {
+        return null
+      }
     }
-    function useSurface() {
+
+    function slugify(text) {
+      return String(text)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40)
+    }
+
+    function textOf(value) {
+      return String(value === undefined || value === null ? '' : value).trim()
+    }
+
+    function uniqueId(base, taken) {
+      if (!taken.includes(base)) return base
+      let index = 2
+      while (taken.includes(`${base}-${index}`)) index += 1
+      return `${base}-${index}`
+    }
+
+    function normalizePages(input) {
+      const seen = new Set()
+      const result = []
+      for (const item of Array.isArray(input) ? input : []) {
+        if (item === null || typeof item !== 'object') continue
+        const id = typeof item.id === 'string' ? item.id.trim() : ''
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || seen.has(id)) continue
+        const url = normalizeUrl(item.url)
+        if (url === null) continue
+        const title = String(item.title === undefined || item.title === null ? '' : item.title).trim()
+          || new URL(url).hostname
+        seen.add(id)
+        result.push({ id, title, url, toolbar: item.toolbar === true })
+      }
+      return result
+    }
+
+    function clonePages(pages) {
+      return pages.map(page => ({ ...page }))
+    }
+
+    function loadPages() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY)
+        if (raw === null) return clonePages(DEFAULT_PAGES)
+        const pages = normalizePages(JSON.parse(raw))
+        return pages.length > 0 ? pages : clonePages(DEFAULT_PAGES)
+      } catch {
+        return clonePages(DEFAULT_PAGES)
+      }
+    }
+
+    function savePages(pages) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pages))
+        return true
+      } catch {
+        /* Storage can be unavailable; the session still works. */
+        return false
+      }
+    }
+
+    const surfaces = new Map()
+    const surfaceListeners = new Map()
+
+    function notifySurface(id) {
+      const listeners = surfaceListeners.get(id)
+      if (listeners !== undefined) for (const listener of listeners) listener()
+    }
+
+    function useSurface(id) {
       const [, bump] = React.useState(0)
       React.useEffect(() => {
+        let listeners = surfaceListeners.get(id)
+        if (listeners === undefined) {
+          listeners = new Set()
+          surfaceListeners.set(id, listeners)
+        }
         const listener = () => bump(count => count + 1)
-        surfaceListeners.add(listener)
+        listeners.add(listener)
         listener()
-        return () => { surfaceListeners.delete(listener) }
-      }, [])
-      return surface
+        return () => {
+          listeners.delete(listener)
+          if (listeners.size === 0) surfaceListeners.delete(id)
+        }
+      }, [id])
+      return surfaces.get(id)
     }
 
-    function PanelIcon({ size }) {
-      return h('svg', {
-        width: size,
-        height: size,
-        viewBox: '0 0 24 24',
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: 1.8,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-        'aria-hidden': true,
-        style: { display: 'block' },
+    const pageVersions = new Map()
+    const pageVersionListeners = new Map()
+
+    function notifyPage(id) {
+      const listeners = pageVersionListeners.get(id)
+      if (listeners !== undefined) for (const listener of listeners) listener()
+    }
+
+    function usePageVersion(id) {
+      const [, bump] = React.useState(0)
+      React.useEffect(() => {
+        let listeners = pageVersionListeners.get(id)
+        if (listeners === undefined) {
+          listeners = new Set()
+          pageVersionListeners.set(id, listeners)
+        }
+        const listener = () => bump(count => count + 1)
+        listeners.add(listener)
+        listener()
+        return () => {
+          listeners.delete(listener)
+          if (listeners.size === 0) pageVersionListeners.delete(id)
+        }
+      }, [id])
+      return pageVersions.get(id) ?? { version: 0, urlVersion: 0 }
+    }
+
+    const controller = {
+      ctx: null,
+      pages: [],
+      disposers: new Map(),
+      listeners: new Set(),
+      storageFailed: false,
+
+      subscribe(listener) {
+        this.listeners.add(listener)
+        return () => { this.listeners.delete(listener) }
       },
-        h('path', {
-          d: 'M4 5.5h16A1.5 1.5 0 0 1 21.5 7v10a1.5 1.5 0 0 1-1.5 1.5h-9L6 21.5v-3H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5Z',
-        }),
-        h('path', { d: 'M7 10h10M7 13h6' }),
-      )
+
+      notify() {
+        for (const listener of this.listeners) listener()
+      },
+
+      disposeAll() {
+        for (const entry of this.disposers.values()) {
+          entry.sidebar()
+          entry.seat()
+          entry.surface()
+        }
+        this.disposers.clear()
+        this.listeners.clear()
+      },
+
+      registerSidebar(page, index) {
+        return this.ctx.slots.inject('sidebar.panellist', () => this.ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: SIDEBAR_PREFIX + page.id,
+          order: 30 + index * 10,
+          label: () => page.title,
+          locale: NS,
+          inject: () => ({ page }),
+        }, PageIcon))
+      },
+
+      register(page, index) {
+        if (!surfaces.has(page.id)) surfaces.set(page.id, { active: false, rect: null })
+        if (!pageVersions.has(page.id)) pageVersions.set(page.id, { version: 0, urlVersion: 0 })
+        const key = SIDEBAR_PREFIX + page.id
+        const sidebar = this.registerSidebar(page, index)
+        const seat = this.ctx.slots.inject('main', () => this.ctx.slots.register({
+          name: 'main',
+          key,
+          locale: NS,
+          inject: () => ({ page }),
+        }, PageSeat))
+        const surface = this.ctx.slots.inject('shell.overlay', () => this.ctx.slots.register({
+          name: 'shell.overlay',
+          id: SURFACE_PREFIX + page.id,
+          order: -10,
+          label: () => page.title,
+          locale: NS,
+          inject: () => ({ page }),
+        }, PageSurface))
+        this.disposers.set(page.id, { sidebar, seat, surface })
+      },
+
+      unregister(id) {
+        const entry = this.disposers.get(id)
+        if (entry !== undefined) {
+          entry.sidebar()
+          entry.seat()
+          entry.surface()
+        }
+        this.disposers.delete(id)
+        surfaces.delete(id)
+        pageVersions.delete(id)
+      },
+
+      refreshSidebar(page) {
+        const entry = this.disposers.get(page.id)
+        if (entry === undefined) return
+        entry.sidebar()
+        const index = this.pages.findIndex(item => item.id === page.id)
+        entry.sidebar = this.registerSidebar(page, index === -1 ? 0 : index)
+      },
+
+      activeKey(id) {
+        return SIDEBAR_PREFIX + id
+      },
+
+      wasActive(id) {
+        try {
+          return this.ctx.layout.panelInfo.getSnapshot().activePanelId === this.activeKey(id)
+        } catch {
+          return false
+        }
+      },
+
+      bumpPage(id, urlChanged) {
+        const version = pageVersions.get(id) ?? { version: 0, urlVersion: 0 }
+        version.version += 1
+        if (urlChanged) version.urlVersion += 1
+        pageVersions.set(id, version)
+        notifyPage(id)
+      },
+
+      add(input) {
+        const url = normalizeUrl(input && input.url)
+        if (url === null) return { ok: false, error: 'invalidUrl' }
+        const title = textOf(input && input.title) || new URL(url).hostname
+        const base = slugify(title) || slugify(new URL(url).hostname) || 'page'
+        const id = uniqueId(base, this.pages.map(page => page.id))
+        const page = { id, title, url, toolbar: input && input.toolbar === true }
+        this.pages.push(page)
+        this.storageFailed = !savePages(this.pages)
+        this.register(page, this.pages.length - 1)
+        this.notify()
+        return { ok: true, page }
+      },
+
+      update(id, input) {
+        const index = this.pages.findIndex(item => item.id === id)
+        if (index === -1) return { ok: false, error: 'missing' }
+        const url = normalizeUrl(input && input.url)
+        if (url === null) return { ok: false, error: 'invalidUrl' }
+        const title = textOf(input && input.title) || new URL(url).hostname
+        const page = this.pages[index]
+        const titleChanged = page.title !== title
+        const urlChanged = page.url !== url
+        page.title = title
+        page.url = url
+        page.toolbar = input && input.toolbar === true
+        this.storageFailed = !savePages(this.pages)
+        if (titleChanged) this.refreshSidebar(page)
+        this.bumpPage(id, urlChanged)
+        this.notify()
+        return { ok: true, page }
+      },
+
+      remove(id) {
+        const index = this.pages.findIndex(item => item.id === id)
+        if (index === -1) return { ok: false, error: 'missing' }
+        if (this.pages.length <= 1) return { ok: false, error: 'lastPage' }
+        if (this.wasActive(id)) this.ctx.layout.selectPanel('conversation')
+        this.unregister(id)
+        this.pages.splice(index, 1)
+        this.storageFailed = !savePages(this.pages)
+        this.notify()
+        return { ok: true }
+      },
     }
 
-    /** The `main` panel occupant: an invisible seat the overlay tracks. */
-    function WebUISeat() {
+    const buttonStyle = {
+      height: 26,
+      padding: '0 8px',
+      boxSizing: 'border-box',
+      border: '1px solid var(--dsw-alias-border-l1)',
+      borderRadius: 6,
+      background: 'var(--dsw-alias-bg-base)',
+      color: 'var(--dsw-alias-label-primary)',
+      fontSize: 12,
+      fontFamily: 'inherit',
+      cursor: 'pointer',
+    }
+
+    const smallButtonStyle = {
+      ...buttonStyle,
+      height: 26,
+      padding: '0 10px',
+    }
+
+    const inputStyle = {
+      width: '100%',
+      height: 28,
+      padding: '0 8px',
+      boxSizing: 'border-box',
+      border: '1px solid var(--dsw-alias-border-l1)',
+      borderRadius: 6,
+      background: 'var(--dsw-alias-bg-base)',
+      color: 'var(--dsw-alias-label-primary)',
+      fontSize: 12,
+      fontFamily: 'inherit',
+      outline: 'none',
+    }
+
+    const noticeStyle = {
+      flex: '0 0 auto',
+      padding: '4px 8px',
+      borderBottom: '1px solid var(--dsw-alias-border-l1)',
+      background: 'var(--dsw-alias-bg-layer-1)',
+      color: 'var(--dsw-alias-label-secondary)',
+      fontSize: 11,
+      lineHeight: 1.4,
+      pointerEvents: 'none',
+    }
+
+    const errorStyle = {
+      color: 'var(--dsw-alias-state-error-primary)',
+      fontSize: 11,
+    }
+
+    const checkStyle = {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 6,
+      color: 'var(--dsw-alias-label-secondary)',
+      fontSize: 12,
+    }
+
+    function PageIcon({ page, size, active }) {
+      const letter = Array.from(page.title)[0]
+      return h('div', {
+        'aria-hidden': true,
+        style: {
+          width: size,
+          height: size,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxSizing: 'border-box',
+          border: `1px solid ${active ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-border-l2)'}`,
+          borderRadius: Math.max(4, Math.round(size * 0.24)),
+          background: 'var(--dsw-alias-bg-layer-2)',
+          color: active ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-label-secondary)',
+          fontSize: Math.round(size * 0.44),
+          fontWeight: 600,
+          lineHeight: 1,
+          fontFamily: 'inherit',
+        },
+      }, letter === undefined ? '?' : letter.toUpperCase())
+    }
+
+    /** Invisible seat in `main`; reports where this entry's surface belongs. */
+    function PageSeat({ page }) {
       const ref = React.useRef(null)
 
       React.useLayoutEffect(() => {
         const element = ref.current
-        if (element === null) return undefined
+        const state = surfaces.get(page.id)
+        if (element === null || state === undefined) return undefined
         let frame = 0
 
         const measure = () => {
           frame = 0
           const rect = element.getBoundingClientRect()
-          // Leave the 4px half of each column drag handle (8px wide, centred on
-          // the border) uncovered so the resize cursor still reaches the host.
-          surface.rect = {
+          // Leave the 4px half of each 8px column drag handle uncovered.
+          state.rect = {
             left: rect.left + 4,
             top: rect.top,
             width: Math.max(0, rect.width - 8),
             height: rect.height,
           }
-          surface.active = true
-          notifySurface()
+          state.active = true
+          notifySurface(page.id)
         }
         const schedule = () => {
           if (frame !== 0) return
@@ -86,20 +410,22 @@ window.__ModuleLoader__.load({
         observer.observe(element)
         window.addEventListener('resize', schedule)
         window.addEventListener('scroll', schedule, true)
+        document.addEventListener('visibilitychange', schedule)
 
         return () => {
           if (frame !== 0) cancelAnimationFrame(frame)
           observer.disconnect()
           window.removeEventListener('resize', schedule)
           window.removeEventListener('scroll', schedule, true)
-          surface.active = false
-          notifySurface()
+          document.removeEventListener('visibilitychange', schedule)
+          state.active = false
+          notifySurface(page.id)
         }
-      }, [])
+      }, [page.id])
 
       return h('div', {
         ref,
-        'data-open-webui-seat': true,
+        'data-web-panel-seat': page.id,
         style: {
           flex: 1,
           minHeight: 0,
@@ -109,22 +435,167 @@ window.__ModuleLoader__.load({
       })
     }
 
-    /** The always-mounted surface: header, fallback link and the live iframe. */
-    function WebUISurface() {
-      const state = useSurface()
+    /** Always-mounted surface for one page: optional toolbar, iframe, settings. */
+    function PageSurface({ page }) {
+      const state = useSurface(page.id)
+      const version = usePageVersion(page.id)
+      const [draft, setDraft] = React.useState(page.url)
+      const [url, setUrl] = React.useState(page.url)
+      const [ready, setReady] = React.useState(false)
+      const [invalid, setInvalid] = React.useState(false)
+      const [slow, setSlow] = React.useState(false)
+      const [reloadNonce, setReloadNonce] = React.useState(0)
       const [everMounted, setEverMounted] = React.useState(false)
-      const rect = state.rect
-      const visible = state.active && rect !== null
+      const [settingsOpen, setSettingsOpen] = React.useState(false)
+      const rect = state === undefined ? null : state.rect
+      const visible = state !== undefined && state.active && rect !== null
       const showFrame = everMounted || rect !== null
       const darwin = typeof document !== 'undefined'
         && document.documentElement.getAttribute('data-platform') === 'darwin'
+      const showToolbar = page.toolbar === true
+
+      React.useEffect(() => {
+        setUrl(page.url)
+        setDraft(page.url)
+        setReady(false)
+      }, [version.urlVersion])
 
       React.useEffect(() => {
         if (rect !== null && !everMounted) setEverMounted(true)
       }, [rect, everMounted])
 
+      React.useEffect(() => {
+        setReady(false)
+        setSlow(false)
+      }, [url, reloadNonce])
+
+      React.useEffect(() => {
+        setSlow(false)
+        if (!visible) return undefined
+        const timer = setTimeout(() => setSlow(true), 8000)
+        return () => clearTimeout(timer)
+      }, [visible, url, reloadNonce])
+
+      React.useEffect(() => {
+        if (!visible && settingsOpen) setSettingsOpen(false)
+      }, [visible, settingsOpen])
+
+      const submit = event => {
+        event.preventDefault()
+        const next = normalizeUrl(draft)
+        if (next === null) {
+          setInvalid(true)
+          return
+        }
+        setInvalid(false)
+        setDraft(next)
+        if (next === url) {
+          setReady(false)
+          setReloadNonce(value => value + 1)
+        } else {
+          setUrl(next)
+        }
+      }
+
+      const reload = () => {
+        setReady(false)
+        setReloadNonce(value => value + 1)
+      }
+
+      const draftUrl = normalizeUrl(draft)
+      const externalUrl = draftUrl === null ? url : draftUrl
+
+      const toolbar = showToolbar ? h('form', {
+        onSubmit: submit,
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          flex: '0 0 auto',
+          padding: '6px 8px',
+          borderBottom: '1px solid var(--dsw-alias-border-l1)',
+          background: 'var(--dsw-alias-bg-layer-1)',
+          pointerEvents: visible ? 'auto' : 'none',
+        },
+      },
+        h('input', {
+          type: 'text',
+          value: draft,
+          onChange: event => {
+            setDraft(event.target.value)
+            if (invalid) setInvalid(false)
+          },
+          placeholder: tr('address'),
+          'aria-label': tr('address'),
+          spellCheck: false,
+          autoCapitalize: 'off',
+          autoCorrect: 'off',
+          style: {
+            ...inputStyle,
+            flex: 1,
+            minWidth: 0,
+            borderColor: invalid ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-border-l1)',
+          },
+        }),
+        h('button', { type: 'submit', title: tr('go'), style: buttonStyle }, tr('go')),
+        h('button', {
+          type: 'button',
+          onClick: reload,
+          title: tr('reload'),
+          'aria-label': tr('reload'),
+          style: buttonStyle,
+        }, '↻'),
+        h('a', {
+          href: externalUrl,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          title: tr('openBrowser'),
+          'aria-label': tr('openBrowser'),
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 28,
+            height: 26,
+            boxSizing: 'border-box',
+            border: '1px solid var(--dsw-alias-border-l1)',
+            borderRadius: 6,
+            background: 'var(--dsw-alias-bg-base)',
+            color: 'var(--dsw-alias-label-primary)',
+            fontSize: 13,
+            textDecoration: 'none',
+          },
+        }, '↗'),
+        h('button', {
+          type: 'button',
+          onClick: () => setSettingsOpen(true),
+          title: tr('settings'),
+          'aria-label': tr('settings'),
+          style: buttonStyle,
+        }, '⋯'),
+      ) : null
+
+      const floatingGear = !showToolbar && !settingsOpen ? h('button', {
+        type: 'button',
+        onClick: () => setSettingsOpen(true),
+        title: tr('settings'),
+        'aria-label': tr('settings'),
+        style: {
+          ...buttonStyle,
+          position: 'absolute',
+          top: 8,
+          right: 8,
+          zIndex: 2,
+          width: 26,
+          height: 26,
+          padding: 0,
+          opacity: 0.65,
+          pointerEvents: visible ? 'auto' : 'none',
+        },
+      }, '⋯') : null
+
       return h('div', {
-        'data-open-webui-surface': true,
+        'data-web-panel-surface': page.id,
         'aria-hidden': visible ? undefined : true,
         inert: visible ? undefined : '',
         style: {
@@ -145,69 +616,317 @@ window.__ModuleLoader__.load({
       },
         h('div', {
           style: {
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
+            overflow: 'hidden',
+          },
+        },
+          toolbar,
+          invalid
+            ? h('div', { style: noticeStyle }, tr('invalidUrl'))
+            : slow && !ready
+              ? h('div', { style: noticeStyle }, tr('slowHint'))
+              : null,
+          showFrame ? h('iframe', {
+            key: reloadNonce,
+            src: url,
+            title: page.title,
+            allow: 'clipboard-read; clipboard-write; fullscreen; microphone; camera',
+            onLoad: () => {
+              setReady(true)
+              setSlow(false)
+            },
+            style: {
+              display: 'block',
+              flex: 1,
+              minHeight: 0,
+              width: '100%',
+              border: 0,
+              background: 'var(--dsw-alias-bg-base)',
+              pointerEvents: visible ? 'auto' : 'none',
+            },
+          }) : null,
+          floatingGear,
+          settingsOpen ? h(PageSettings, { onClose: () => setSettingsOpen(false) }) : null,
+        ),
+      )
+    }
+
+    function PageSettings({ onClose }) {
+      const [, bump] = React.useState(0)
+      const closeRef = React.useRef(null)
+      React.useEffect(() => controller.subscribe(() => bump(count => count + 1)), [])
+      React.useEffect(() => {
+        if (closeRef.current !== null) closeRef.current.focus()
+      }, [])
+      const pages = controller.pages
+
+      return h('div', {
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': tr('settings'),
+        onKeyDown: event => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            onClose()
+          }
+        },
+        style: {
+          position: 'absolute',
+          inset: 0,
+          zIndex: 3,
+          display: 'flex',
+          flexDirection: 'column',
+          background: 'var(--dsw-alias-bg-base)',
+          color: 'var(--dsw-alias-label-primary)',
+          pointerEvents: 'auto',
+        },
+      },
+        h('div', {
+          style: {
             display: 'flex',
             alignItems: 'center',
             gap: 8,
             flex: '0 0 auto',
-            padding: '6px 10px',
+            padding: '10px 12px',
             borderBottom: '1px solid var(--dsw-alias-border-l1)',
             background: 'var(--dsw-alias-bg-layer-1)',
-            color: 'var(--dsw-alias-label-secondary)',
-            fontSize: 12,
-            pointerEvents: visible ? 'auto' : 'none',
           },
         },
-          h('span', null, tr('panel')),
-          state.ready ? null : h('span', null, tr('loading')),
-          h('a', {
-            href: WEBUI_URL,
-            target: '_blank',
-            rel: 'noopener noreferrer',
-            title: tr('hint'),
+          h('strong', { style: { fontSize: 13 } }, tr('settings')),
+          h('span', {
             style: {
-              marginLeft: 'auto',
-              color: 'var(--dsw-alias-brand-primary)',
-              textDecoration: 'none',
+              color: 'var(--dsw-alias-label-secondary)',
+              fontSize: 11,
+              flex: 1,
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
             },
-          }, tr('openBrowser')),
+          }, tr('settingsHint')),
+          h('button', {
+            ref: closeRef,
+            type: 'button',
+            onClick: onClose,
+            title: tr('close'),
+            'aria-label': tr('close'),
+            style: { ...smallButtonStyle, marginLeft: 'auto' },
+          }, '×'),
         ),
-        showFrame ? h('iframe', {
-          src: WEBUI_URL,
-          title: 'Open WebUI',
-          allow: 'clipboard-read; clipboard-write; fullscreen; microphone; camera',
-          onLoad: () => {
-            surface.ready = true
-            notifySurface()
-          },
+        controller.storageFailed ? h('div', {
           style: {
-            display: 'block',
-            flex: 1,
-            minHeight: 0,
-            width: '100%',
-            border: 0,
-            background: 'var(--dsw-alias-bg-base)',
-            pointerEvents: visible ? 'auto' : 'none',
+            flex: '0 0 auto',
+            padding: '8px 12px',
+            borderBottom: '1px solid var(--dsw-alias-border-l1)',
+            background: 'var(--dsw-alias-bg-layer-1)',
+            color: 'var(--dsw-alias-state-error-primary)',
+            fontSize: 11,
+            lineHeight: 1.4,
           },
-        }) : null,
+        }, tr('storageFailed')) : null,
+        h('div', {
+          style: {
+            flex: 1,
+            overflowY: 'auto',
+            padding: 12,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          },
+        },
+          pages.map(page => h(PageRow, {
+            key: `${page.id}:${page.title}:${page.url}:${page.toolbar}`,
+            page,
+            canRemove: pages.length > 1,
+          })),
+          h(AddPage),
+        ),
+      )
+    }
+
+    function PageRow({ page, canRemove }) {
+      const [title, setTitle] = React.useState(page.title)
+      const [url, setUrl] = React.useState(page.url)
+      const [toolbar, setToolbar] = React.useState(page.toolbar === true)
+      const [error, setError] = React.useState(null)
+
+      const save = () => {
+        const result = controller.update(page.id, { title, url, toolbar })
+        if (!result.ok) setError(result.error)
+      }
+
+      const remove = () => {
+        const result = controller.remove(page.id)
+        if (!result.ok) setError(result.error)
+      }
+
+      return h('div', {
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
+          padding: 10,
+          border: '1px solid var(--dsw-alias-border-l1)',
+          borderRadius: 8,
+          background: 'var(--dsw-alias-bg-layer-1)',
+        },
+      },
+        h('input', {
+          value: title,
+          onChange: event => setTitle(event.target.value),
+          placeholder: tr('name'),
+          'aria-label': tr('name'),
+          style: inputStyle,
+        }),
+        h('input', {
+          value: url,
+          onChange: event => setUrl(event.target.value),
+          placeholder: 'https://…',
+          'aria-label': tr('url'),
+          spellCheck: false,
+          autoCapitalize: 'off',
+          autoCorrect: 'off',
+          style: inputStyle,
+        }),
+        h('label', { style: checkStyle },
+          h('input', {
+            type: 'checkbox',
+            checked: toolbar,
+            onChange: event => setToolbar(event.target.checked),
+            style: { accentColor: 'var(--dsw-alias-brand-primary)' },
+          }),
+          tr('toolbar'),
+        ),
+        h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 6 } },
+          h('button', { type: 'button', onClick: save, style: smallButtonStyle }, tr('save')),
+          h('button', {
+            type: 'button',
+            onClick: remove,
+            disabled: !canRemove,
+            title: canRemove ? tr('remove') : tr('lastPage'),
+            style: {
+              ...smallButtonStyle,
+              color: canRemove ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-secondary)',
+              opacity: canRemove ? 1 : 0.5,
+              cursor: canRemove ? 'pointer' : 'not-allowed',
+            },
+          }, tr('remove')),
+        ),
+        error ? h('div', { style: errorStyle }, tr(error)) : null,
+      )
+    }
+
+    function AddPage() {
+      const [title, setTitle] = React.useState('')
+      const [url, setUrl] = React.useState('')
+      const [toolbar, setToolbar] = React.useState(false)
+      const [error, setError] = React.useState(null)
+
+      const submit = event => {
+        event.preventDefault()
+        const result = controller.add({ title, url, toolbar })
+        if (!result.ok) {
+          setError(result.error)
+          return
+        }
+        setTitle('')
+        setUrl('')
+        setToolbar(false)
+        setError(null)
+      }
+
+      return h('form', {
+        onSubmit: submit,
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
+          padding: 10,
+          border: '1px dashed var(--dsw-alias-border-l2)',
+          borderRadius: 8,
+        },
+      },
+        h('strong', { style: { fontSize: 12 } }, tr('newPage')),
+        h('input', {
+          value: title,
+          onChange: event => setTitle(event.target.value),
+          placeholder: tr('name'),
+          'aria-label': tr('name'),
+          style: inputStyle,
+        }),
+        h('input', {
+          value: url,
+          onChange: event => setUrl(event.target.value),
+          placeholder: 'https://…',
+          'aria-label': tr('url'),
+          spellCheck: false,
+          autoCapitalize: 'off',
+          autoCorrect: 'off',
+          style: inputStyle,
+        }),
+        h('label', { style: checkStyle },
+          h('input', {
+            type: 'checkbox',
+            checked: toolbar,
+            onChange: event => setToolbar(event.target.checked),
+            style: { accentColor: 'var(--dsw-alias-brand-primary)' },
+          }),
+          tr('toolbar'),
+        ),
+        h('button', { type: 'submit', style: smallButtonStyle }, tr('add')),
+        error ? h('div', { style: errorStyle }, tr(error)) : null,
       )
     }
 
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
+        controller.ctx = ctx
         const disposeLocale = []
         const dictionaries = [
           ['en', {
-            panel: 'Open WebUI',
-            loading: 'Loading…',
+            address: 'Address',
+            go: 'Go',
+            reload: 'Reload',
             openBrowser: 'Open in browser',
-            hint: 'The site runs on a separate domain; you may need to sign in again here.',
+            invalidUrl: 'Enter an http(s) URL.',
+            slowHint: 'If this stays blank, the site may refuse to be embedded; use the arrow to open it in your browser.',
+            settings: 'Pages',
+            settingsHint: 'Stored on this machine',
+            name: 'Name',
+            url: 'URL',
+            toolbar: 'Address bar',
+            add: 'Add',
+            save: 'Save',
+            remove: 'Remove',
+            newPage: 'New page',
+            lastPage: 'Keep at least one page.',
+            storageFailed: 'Changes apply for this session but could not be saved on this machine.',
+            close: 'Close',
           }],
           ['zh', {
-            panel: 'Open WebUI',
-            loading: '加载中…',
+            address: '地址',
+            go: '打开',
+            reload: '刷新',
             openBrowser: '在浏览器中打开',
-            hint: '站点位于独立域名，可能需要在此重新登录。',
+            invalidUrl: '请输入 http(s) 地址。',
+            slowHint: '如果一直空白，该站点可能不允许被嵌入，请用箭头在浏览器中打开。',
+            settings: '页面',
+            settingsHint: '保存在本机',
+            name: '名称',
+            url: 'URL',
+            toolbar: '地址栏',
+            add: '添加',
+            save: '保存',
+            remove: '删除',
+            newPage: '新增页面',
+            lastPage: '至少保留一个页面。',
+            storageFailed: '更改在当前会话有效，但无法保存到本机。',
+            close: '关闭',
           }],
         ]
         for (const [locale, dict] of dictionaries) {
@@ -219,32 +938,21 @@ window.__ModuleLoader__.load({
         }
         tr = ctx.locale.bind(NS)
 
-        const disposeIcon = ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-          name: 'sidebar.panellist',
-          id: PANEL_ID,
-          order: 30,
-          label: () => tr('panel'),
-          locale: NS,
-        }, PanelIcon))
-
-        const disposeSeat = ctx.slots.inject('main', () => ctx.slots.register({
-          name: 'main',
-          key: PANEL_ID,
-          locale: NS,
-        }, WebUISeat))
-
-        const disposeSurface = ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-          name: 'shell.overlay',
-          id: SURFACE_ID,
-          order: -10,
-          label: () => tr('panel'),
-          locale: NS,
-        }, WebUISurface))
+        controller.disposeAll()
+        surfaces.clear()
+        surfaceListeners.clear()
+        pageVersions.clear()
+        pageVersionListeners.clear()
+        controller.storageFailed = false
+        controller.pages = loadPages()
+        controller.pages.forEach((page, index) => controller.register(page, index))
 
         return () => {
-          disposeIcon()
-          disposeSeat()
-          disposeSurface()
+          controller.disposeAll()
+          surfaces.clear()
+          surfaceListeners.clear()
+          pageVersions.clear()
+          pageVersionListeners.clear()
           for (const dispose of disposeLocale) dispose()
         }
       },

@@ -1,2 +1,2 @@
-/** Host half of the bundle; the Client half owns the sidebar entry and panel. */
+/** Host half of the bundle; the Client half owns the entries and panels. */
 export function apply() {}
