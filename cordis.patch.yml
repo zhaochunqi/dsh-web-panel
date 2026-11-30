@@ -1,0 +1,3 @@
+- insert:
+    - id: open-webui
+      name: '@local/open-webui-panel'

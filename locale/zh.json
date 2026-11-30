@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Open WebUI",
+    "description": "在左侧栏添加 Open WebUI 入口，点击后在主面板中显示 https://chat.mac.zhaochunqi.com/。该站点以 iframe 嵌入，登录状态、Cookie 和浏览器权限都按站点自身规则生效；如果面板内无法加载，请在浏览器中直接打开同一地址。停用该插件即移除入口。"
+  }
+}

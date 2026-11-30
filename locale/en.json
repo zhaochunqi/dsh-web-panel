@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Open WebUI",
+    "description": "Adds an Open WebUI entry to the left sidebar. Selecting it shows https://chat.mac.zhaochunqi.com/ in the main panel. The site runs in an iframe, so its own sign-in, cookies and browser permissions apply; if it cannot load there, open the same address directly in your browser. Disabling the bundle removes the entry."
+  }
+}
