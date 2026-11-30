@@ -379,6 +379,7 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
   cursor: pointer;
+  pointer-events: auto;
 }
 .dwp-settings-fab:hover {
   background: var(--dsw-alias-bg-layer-2);
