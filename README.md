@@ -9,10 +9,10 @@ page instead of reloading it.
 
 - Add, edit and remove pages from inside the panel, without editing code.
 - Per-entry **Address bar** switch: off by default, so an entry can be a clean
-  page like Open WebUI; turn it on when you want to navigate or reload.
+  page like Google; turn it on when you want to navigate or reload.
 - Pages are stored on the local machine (`localStorage`) and restored on the
   next launch.
-- The default entry is Open WebUI, with the address bar hidden.
+- The default entry is Google, with the address bar hidden.
 
 ## Requirements
 
@@ -21,9 +21,9 @@ page instead of reloading it.
   send `X-Frame-Options: DENY` / `SAMEORIGIN` or a restrictive CSP
   `frame-ancestors` cannot load in an iframe.
 
-For example, `https://github.com/` and `https://www.google.com/` refuse
-embedding, while an Open WebUI deployment such as
-`https://chat.mac.zhaochunqi.com/` does not.
+For example, `https://github.com/` and plain `https://www.google.com/` refuse
+embedding; the default Google entry uses
+`https://www.google.com/search?igu=1`, which allows framing.
 
 ## Install
 

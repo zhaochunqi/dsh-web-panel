@@ -8,11 +8,12 @@ window.__ModuleLoader__.load({
     const SIDEBAR_PREFIX = 'web-panel:'
     const SURFACE_PREFIX = 'web-panel-surface:'
     const STORAGE_KEY = 'dsh-web-panel:pages:v1'
+    const MIGRATION_KEY = 'dsh-web-panel:migrated-google'
     const DEFAULT_PAGES = [
       {
-        id: 'open-webui',
-        title: 'Open WebUI',
-        url: 'https://chat.mac.zhaochunqi.com/',
+        id: 'google',
+        title: 'Google',
+        url: 'https://www.google.com/search?igu=1',
         toolbar: false,
       },
     ]
@@ -79,10 +80,33 @@ window.__ModuleLoader__.load({
 
     function loadPages() {
       try {
+        const migrated = localStorage.getItem(MIGRATION_KEY) === '1'
         const raw = localStorage.getItem(STORAGE_KEY)
-        if (raw === null) return clonePages(DEFAULT_PAGES)
+        if (raw === null) {
+          if (!migrated) {
+            try {
+              localStorage.setItem(MIGRATION_KEY, '1')
+            } catch {
+              /* Storage can be unavailable. */
+            }
+          }
+          return clonePages(DEFAULT_PAGES)
+        }
         const pages = normalizePages(JSON.parse(raw))
-        return pages.length > 0 ? pages : clonePages(DEFAULT_PAGES)
+        if (pages.length === 0) return clonePages(DEFAULT_PAGES)
+        if (!migrated) {
+          try {
+            localStorage.setItem(MIGRATION_KEY, '1')
+          } catch {
+            /* Storage can be unavailable. */
+          }
+          if (pages.length === 1 && pages[0].id === 'open-webui') {
+            const next = [...clonePages(DEFAULT_PAGES), ...pages]
+            savePages(next)
+            return next
+          }
+        }
+        return pages
       } catch {
         return clonePages(DEFAULT_PAGES)
       }
