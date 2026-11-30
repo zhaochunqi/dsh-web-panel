@@ -36,9 +36,8 @@ after installation.
 
 ## Configure pages
 
-Open the **Settings** button (gear icon) on a panel. If the entry has an address
-bar, the button sits at the end of the bar; otherwise it is a gear tab on the
-right edge.
+Open **Page settings** from the left sidebar's **More** menu (「更多」 →
+页面设置). It is not drawn over the web page.
 
 The **Pages** sheet lets you:
 
@@ -58,8 +57,8 @@ the current session. Settings are not committed to the repository. The
 - Select an entry to load its site in the main panel.
 - With **Address bar** enabled: **Go** loads the typed address, **↻** reloads,
   and **↗** opens the typed address in your browser.
-- With it disabled: the page fills the panel; **Settings** remains available as
-  a gear tab on the right edge.
+- With it disabled: the page fills the panel; open Page settings from the
+  sidebar More menu.
 - Switching to another left-sidebar panel hides the iframe instead of
   destroying it. Switching back keeps the page, scroll position and draft.
 - An entry's iframe is created on first visit and then stays mounted for the

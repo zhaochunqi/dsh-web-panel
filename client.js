@@ -157,6 +157,7 @@ window.__ModuleLoader__.load({
       pages: [],
       disposers: new Map(),
       listeners: new Set(),
+      pendingSettings: new Set(),
       storageFailed: false,
 
       subscribe(listener) {
@@ -176,6 +177,7 @@ window.__ModuleLoader__.load({
         }
         this.disposers.clear()
         this.listeners.clear()
+        this.pendingSettings.clear()
       },
 
       registerSidebar(page, index) {
@@ -241,6 +243,32 @@ window.__ModuleLoader__.load({
         } catch {
           return false
         }
+      },
+
+      requestSettings(id) {
+        this.pendingSettings.add(id)
+        const version = pageVersions.get(id) ?? { version: 0, urlVersion: 0 }
+        version.version += 1
+        pageVersions.set(id, version)
+        notifyPage(id)
+      },
+
+      openSettings() {
+        let active = null
+        try {
+          active = this.ctx.layout.panelInfo.getSnapshot().activePanelId
+        } catch {
+          /* The layout service can be unavailable during teardown. */
+        }
+        let id = typeof active === 'string' && active.startsWith(SIDEBAR_PREFIX)
+          ? active.slice(SIDEBAR_PREFIX.length)
+          : null
+        if (id === null || !this.pages.some(page => page.id === id)) {
+          id = this.pages.length > 0 ? this.pages[0].id : null
+        }
+        if (id === null) return
+        this.ctx.layout.selectPanel(this.activeKey(id))
+        this.requestSettings(id)
       },
 
       bumpPage(id, urlChanged) {
@@ -341,26 +369,6 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-.dwp-settings-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 8px;
-  box-sizing: border-box;
-  border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  font-size: 12px;
-  font-family: inherit;
-  line-height: 1;
-  cursor: pointer;
-}
-.dwp-settings-button:hover {
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-primary);
-}
 .dwp-icon-button {
   display: flex;
   align-items: center;
@@ -380,6 +388,29 @@ window.__ModuleLoader__.load({
 .dwp-icon-button:hover {
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
+}
+.dwp-menu-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dwp-menu-action:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+.dwp-menu-action:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
 }
 .dwp-button {
   height: 26px;
@@ -420,33 +451,8 @@ window.__ModuleLoader__.load({
 .dwp-icon-link:hover {
   background: var(--dsw-alias-bg-layer-2);
 }
-.dwp-settings-tab {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  box-sizing: border-box;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-right: 0;
-  border-radius: 6px 0 0 6px;
-  background: var(--dsw-alias-bg-overlay);
-  color: var(--dsw-alias-label-primary);
-  cursor: pointer;
-}
-.dwp-settings-tab:hover {
-  background: var(--dsw-alias-bg-layer-2);
-}
 .dwp-button:focus-visible,
 .dwp-icon-button:focus-visible,
-.dwp-settings-button:focus-visible,
-.dwp-settings-tab:focus-visible,
 .dwp-icon-link:focus-visible,
 .dwp-input:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
@@ -457,22 +463,38 @@ window.__ModuleLoader__.load({
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
+}
+.dwp-sheet-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
 }
 .dwp-sheet-body {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 10px 10px;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.dwp-sheet-content {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
 }
 .dwp-warning {
-  flex: 0 0 auto;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  padding: 6px 8px;
+  border: 1px solid var(--dsw-alias-state-warn-primary);
+  border-radius: 6px;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-state-warn-primary);
   font-size: 11px;
@@ -537,6 +559,22 @@ window.__ModuleLoader__.load({
         h('path', {
           d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z',
         }),
+      )
+    }
+
+    function MenuSettingsAction({ onDismiss }) {
+      return h('button', {
+        type: 'button',
+        role: 'menuitem',
+        className: 'dwp-menu-action',
+        title: tr('settings'),
+        onClick: () => {
+          if (typeof onDismiss === 'function') onDismiss()
+          controller.openSettings()
+        },
+      },
+        h(GearIcon, { size: 16 }),
+        h('span', null, tr('settings')),
       )
     }
 
@@ -633,7 +671,6 @@ window.__ModuleLoader__.load({
       const [reloadNonce, setReloadNonce] = React.useState(0)
       const [everMounted, setEverMounted] = React.useState(false)
       const [settingsOpen, setSettingsOpen] = React.useState(false)
-      const settingsButtonRef = React.useRef(null)
       const rect = state === undefined ? null : state.rect
       const visible = state !== undefined && state.active && rect !== null
       const showFrame = everMounted || rect !== null
@@ -653,6 +690,13 @@ window.__ModuleLoader__.load({
         setReady(false)
         setSlow(false)
       }, [url, reloadNonce])
+
+      React.useEffect(() => {
+        if (controller.pendingSettings.has(page.id)) {
+          controller.pendingSettings.delete(page.id)
+          setSettingsOpen(true)
+        }
+      }, [version.version, page.id])
 
       React.useEffect(() => {
         setSlow(false)
@@ -689,10 +733,6 @@ window.__ModuleLoader__.load({
 
       const closeSettings = () => {
         setSettingsOpen(false)
-        requestAnimationFrame(() => {
-          const button = settingsButtonRef.current
-          if (button !== null) button.focus()
-        })
       }
 
       const draftUrl = normalizeUrl(draft)
@@ -754,29 +794,7 @@ window.__ModuleLoader__.load({
           'aria-label': tr('openBrowser'),
           className: 'dwp-icon-link',
         }, '↗'),
-        h('button', {
-          ref: settingsButtonRef,
-          type: 'button',
-          onClick: () => setSettingsOpen(true),
-          title: tr('settingsButton'),
-          'aria-label': tr('settingsButton'),
-          className: 'dwp-settings-button',
-        }, h(GearIcon, { size: 14 }), tr('settingsButton')),
       ) : null
-
-      const floatingGear = !showToolbar ? h('button', {
-        ref: settingsButtonRef,
-        type: 'button',
-        onClick: () => setSettingsOpen(true),
-        title: tr('settingsButton'),
-        'aria-label': tr('settingsButton'),
-        className: 'dwp-settings-tab',
-        inert: settingsOpen ? '' : undefined,
-        style: {
-          visibility: visible && !settingsOpen ? 'visible' : 'hidden',
-          pointerEvents: visible && !settingsOpen ? 'auto' : 'none',
-        },
-      }, h(GearIcon, { size: 14 })) : null
 
       return h('div', {
         'data-web-panel-surface': page.id,
@@ -889,48 +907,52 @@ window.__ModuleLoader__.load({
         },
       },
         h('div', { className: 'dwp-sheet-header' },
-          h('strong', {
-            style: {
-              fontSize: 13,
-              fontWeight: 600,
-              minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            },
-          }, tr('settings')),
-          h('span', {
-            style: {
-              color: 'var(--dsw-alias-label-secondary)',
-              fontSize: 11,
-              flex: 1,
-              minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            },
-          }, tr('settingsHint')),
-          h('button', {
-            ref: closeRef,
-            type: 'button',
-            onClick: onClose,
-            title: tr('close'),
-            'aria-label': tr('close'),
-            className: 'dwp-icon-button',
-          }, '×'),
+          h('div', { className: 'dwp-sheet-header-inner' },
+            h('strong', {
+              style: {
+                fontSize: 14,
+                fontWeight: 600,
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              },
+            }, tr('settings')),
+            h('span', {
+              style: {
+                color: 'var(--dsw-alias-label-secondary)',
+                fontSize: 11,
+                flex: 1,
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              },
+            }, tr('settingsHint')),
+            h('button', {
+              ref: closeRef,
+              type: 'button',
+              onClick: onClose,
+              title: tr('close'),
+              'aria-label': tr('close'),
+              className: 'dwp-icon-button',
+            }, '×'),
+          ),
         ),
-        controller.storageFailed ? h('div', { className: 'dwp-warning' }, tr('storageFailed')) : null,
         h('div', {
           className: 'dwp-sheet-body',
           style: { flex: 1, minHeight: 0, overflowY: 'auto' },
         },
-          h('div', { className: 'dwp-page-list' },
-            pages.map(page => h(PageRow, {
-              key: page.id,
-              page,
-              canRemove: pages.length > 1,
-            })),
-            h(AddPage),
+          h('div', { className: 'dwp-sheet-content' },
+            controller.storageFailed ? h('div', { className: 'dwp-warning' }, tr('storageFailed')) : null,
+            h('div', { className: 'dwp-page-list' },
+              pages.map(page => h(PageRow, {
+                key: page.id,
+                page,
+                canRemove: pages.length > 1,
+              })),
+              h(AddPage),
+            ),
           ),
         ),
       )
@@ -1065,16 +1087,19 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function StyleHost() {
+      return h('style', null, CSS)
+    }
+
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
         controller.ctx = ctx
-        let disposeStyles = () => {}
-        try {
-          if (typeof styles !== 'undefined') disposeStyles = styles.insert(CSS)
-        } catch {
-          /* Inline styles remain usable if the stylesheet cannot be inserted. */
-        }
+        const disposeStyleHost = ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay',
+          id: 'web-panel-styles',
+          order: -20,
+        }, StyleHost))
         const disposeLocale = []
         const dictionaries = [
           ['en', {
@@ -1085,7 +1110,6 @@ window.__ModuleLoader__.load({
             invalidUrl: 'Enter an http(s) URL.',
             slowHint: 'If this stays blank, the site may refuse to be embedded; use the arrow to open it in your browser.',
             settings: 'Page settings',
-            settingsButton: 'Settings',
             settingsHint: 'Stored on this machine',
             name: 'Name',
             url: 'URL',
@@ -1106,7 +1130,6 @@ window.__ModuleLoader__.load({
             invalidUrl: '请输入 http(s) 地址。',
             slowHint: '如果一直空白，该站点可能不允许被嵌入，请用箭头在浏览器中打开。',
             settings: '页面设置',
-            settingsButton: '设置',
             settingsHint: '保存在本机',
             name: '名称',
             url: 'URL',
@@ -1129,6 +1152,14 @@ window.__ModuleLoader__.load({
         }
         tr = ctx.locale.bind(NS)
 
+        const disposeMenuSettings = ctx.slots.inject('sidebar.panellist.actions', () => ctx.slots.register({
+          name: 'sidebar.panellist.actions',
+          id: 'web-panel-settings',
+          order: 20,
+          label: () => tr('settings'),
+          locale: NS,
+        }, MenuSettingsAction))
+
         controller.disposeAll()
         surfaces.clear()
         surfaceListeners.clear()
@@ -1145,7 +1176,8 @@ window.__ModuleLoader__.load({
           pageVersions.clear()
           pageVersionListeners.clear()
           for (const dispose of disposeLocale) dispose()
-          disposeStyles()
+          disposeStyleHost()
+          disposeMenuSettings()
         }
       },
     }

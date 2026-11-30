@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Web panel",
-    "description": "Adds left-sidebar entries for web pages. Open the Settings button inside a panel to add, edit or remove pages and choose whether that entry shows an address bar; entries are stored on this machine. Each entry loads an http(s) site in an iframe that stays mounted across panel switches. The default entry is Open WebUI with no address bar. Sites that send X-Frame-Options or CSP frame-ancestors refuse embedding; use the arrow to open them in a browser."
+    "description": "Adds left-sidebar entries for web pages. Open Page settings from the left sidebar's More menu to add, edit or remove pages and choose whether that entry shows an address bar; entries are stored on this machine. Each entry loads an http(s) site in an iframe that stays mounted across panel switches. The default entry is Open WebUI with no address bar. Sites that send X-Frame-Options or CSP frame-ancestors refuse embedding; use the arrow to open them in a browser."
   }
 }
