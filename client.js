@@ -436,7 +436,7 @@ window.__ModuleLoader__.load({
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  padding: 10px 12px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
 }
@@ -445,13 +445,13 @@ window.__ModuleLoader__.load({
   align-items: center;
   gap: 8px;
   width: 100%;
-  max-width: 820px;
+  max-width: 760px;
   margin: 0 auto;
 }
 .dwp-sheet-body {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 12px 12px;
+  padding: 16px 16px 24px;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -461,8 +461,25 @@ window.__ModuleLoader__.load({
   flex-direction: column;
   gap: 8px;
   width: 100%;
-  max-width: 820px;
+  max-width: 760px;
   margin: 0 auto;
+}
+.dwp-section-label {
+  margin-top: 2px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.dwp-title-input {
+  border-color: transparent;
+  background: transparent;
+}
+.dwp-title-input:hover {
+  border-color: var(--dsw-alias-border-l1);
+}
+.dwp-title-input:focus {
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-layer-1);
 }
 .dwp-warning {
   padding: 6px 8px;
@@ -474,44 +491,51 @@ window.__ModuleLoader__.load({
   line-height: 1.4;
 }
 .dwp-page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dwp-page-card,
+.dwp-add-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  box-sizing: border-box;
   border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--dsw-alias-bg-layer-1);
-  overflow: hidden;
-  container-type: inline-size;
 }
-.dwp-page-row {
-  display: grid;
-  grid-template-columns: minmax(60px, 0.9fr) minmax(90px, 1.6fr) auto auto auto;
-  gap: 6px;
+.dwp-add-card {
+  border-style: dashed;
+  background: transparent;
+}
+.dwp-card-head {
+  display: flex;
   align-items: center;
-  padding: 6px 8px;
-  border-top: 1px solid var(--dsw-alias-border-l1);
-}
-.dwp-page-row:first-child {
-  border-top: 0;
-}
-.dwp-add-row {
-  grid-template-columns: minmax(60px, 0.9fr) minmax(90px, 1.6fr) auto auto;
-  background: var(--dsw-alias-bg-base);
-}
-.dwp-page-row > .dwp-input {
+  gap: 8px;
   min-width: 0;
 }
-.dwp-page-error {
-  grid-column: 1 / -1;
+.dwp-card-head .dwp-page-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
 }
-@container (max-width: 520px) {
-  .dwp-page-row {
-    grid-template-columns: 1fr auto auto;
-  }
-  .dwp-page-name,
-  .dwp-page-url {
-    grid-column: 1 / -1;
-  }
-  .dwp-add-row {
-    grid-template-columns: 1fr auto auto;
-  }
+.dwp-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dwp-card-foot .dwp-check {
+  flex: 1;
+  min-width: 0;
+}
+.dwp-card-foot .dwp-button {
+  margin-left: auto;
+}
+.dwp-page-error {
+  margin: 0;
 }
 `
 
@@ -827,6 +851,7 @@ window.__ModuleLoader__.load({
         if (closeRef.current !== null) closeRef.current.focus()
       }, [])
       const pages = controller.pages
+      const pagesLabel = tr('settings') === '页面设置' ? '页面' : 'Pages'
 
       return h('div', {
         ref: sheetRef,
@@ -869,27 +894,38 @@ window.__ModuleLoader__.load({
       },
         h('div', { className: 'dwp-sheet-header' },
           h('div', { className: 'dwp-sheet-header-inner' },
-            h('strong', {
+            h('div', {
               style: {
-                fontSize: 14,
-                fontWeight: 600,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
                 minWidth: 0,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              },
-            }, tr('settings')),
-            h('span', {
-              style: {
-                color: 'var(--dsw-alias-label-secondary)',
-                fontSize: 11,
                 flex: 1,
-                minWidth: 0,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
               },
-            }, tr('settingsHint')),
+            },
+              h('strong', {
+                style: {
+                  fontSize: 15,
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                },
+              }, tr('settings')),
+              h('span', {
+                style: {
+                  color: 'var(--dsw-alias-label-secondary)',
+                  fontSize: 11,
+                  lineHeight: 1.3,
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                },
+              }, tr('settingsHint')),
+            ),
             h('button', {
               ref: closeRef,
               type: 'button',
@@ -906,6 +942,7 @@ window.__ModuleLoader__.load({
         },
           h('div', { className: 'dwp-sheet-content' },
             controller.storageFailed ? h('div', { className: 'dwp-warning' }, tr('storageFailed')) : null,
+            h('div', { className: 'dwp-section-label' }, pagesLabel),
             h('div', { className: 'dwp-page-list' },
               pages.map(page => h(PageRow, {
                 key: page.id,
@@ -935,15 +972,32 @@ window.__ModuleLoader__.load({
         if (!result.ok) setError(result.error)
       }
 
-      return h('div', { className: 'dwp-page-row' },
-        h('input', {
-          value: title,
-          onChange: event => setTitle(event.target.value),
-          placeholder: tr('name'),
-          'aria-label': tr('name'),
-          className: 'dwp-input dwp-page-name',
-          style: inputStyle,
-        }),
+      return h('div', { className: 'dwp-page-card' },
+        h('div', { className: 'dwp-card-head' },
+          h(PageIcon, { page, size: 24, active: false }),
+          h('input', {
+            value: title,
+            onChange: event => setTitle(event.target.value),
+            placeholder: tr('name'),
+            'aria-label': tr('name'),
+            className: 'dwp-input dwp-page-name dwp-title-input',
+            style: { ...inputStyle, flex: 1, minWidth: 0, fontWeight: 600 },
+          }),
+          h('button', {
+            type: 'button',
+            onClick: remove,
+            disabled: !canRemove,
+            title: canRemove ? tr('remove') : tr('lastPage'),
+            'aria-label': tr('remove'),
+            className: 'dwp-icon-button',
+            style: {
+              flex: '0 0 auto',
+              color: canRemove ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-secondary)',
+              opacity: canRemove ? 1 : 0.45,
+              cursor: canRemove ? 'pointer' : 'not-allowed',
+            },
+          }, '×'),
+        ),
         h('input', {
           value: url,
           onChange: event => setUrl(event.target.value),
@@ -953,36 +1007,25 @@ window.__ModuleLoader__.load({
           autoCapitalize: 'off',
           autoCorrect: 'off',
           className: 'dwp-input dwp-page-url',
-          style: inputStyle,
+          style: { ...inputStyle, width: '100%' },
         }),
-        h('label', { className: 'dwp-check', style: checkStyle },
-          h('input', {
-            type: 'checkbox',
-            checked: toolbar,
-            onChange: event => setToolbar(event.target.checked),
-            style: { accentColor: 'var(--dsw-alias-brand-primary)' },
-          }),
-          tr('toolbar'),
+        h('div', { className: 'dwp-card-foot' },
+          h('label', { className: 'dwp-check', style: { ...checkStyle, flex: 1 } },
+            h('input', {
+              type: 'checkbox',
+              checked: toolbar,
+              onChange: event => setToolbar(event.target.checked),
+              style: { accentColor: 'var(--dsw-alias-brand-primary)' },
+            }),
+            tr('toolbar'),
+          ),
+          h('button', {
+            type: 'button',
+            onClick: save,
+            className: 'dwp-button',
+            style: smallButtonStyle,
+          }, tr('save')),
         ),
-        h('button', {
-          type: 'button',
-          onClick: save,
-          className: 'dwp-button',
-          style: smallButtonStyle,
-        }, tr('save')),
-        h('button', {
-          type: 'button',
-          onClick: remove,
-          disabled: !canRemove,
-          title: canRemove ? tr('remove') : tr('lastPage'),
-          className: 'dwp-button',
-          style: {
-            ...smallButtonStyle,
-            color: canRemove ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-secondary)',
-            opacity: canRemove ? 1 : 0.5,
-            cursor: canRemove ? 'pointer' : 'not-allowed',
-          },
-        }, tr('remove')),
         error ? h('div', { className: 'dwp-page-error', style: errorStyle }, tr(error)) : null,
       )
     }
@@ -1009,16 +1052,35 @@ window.__ModuleLoader__.load({
       return h('form', {
         onSubmit: submit,
         'aria-label': tr('newPage'),
-        className: 'dwp-page-row dwp-add-row',
+        className: 'dwp-add-card',
       },
-        h('input', {
-          value: title,
-          onChange: event => setTitle(event.target.value),
-          placeholder: tr('name'),
-          'aria-label': tr('name'),
-          className: 'dwp-input dwp-page-name',
-          style: inputStyle,
-        }),
+        h('div', { className: 'dwp-card-head' },
+          h('div', {
+            'aria-hidden': true,
+            style: {
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 24,
+              height: 24,
+              flex: '0 0 auto',
+              boxSizing: 'border-box',
+              border: '1px dashed var(--dsw-alias-border-l2)',
+              borderRadius: 6,
+              color: 'var(--dsw-alias-label-secondary)',
+              fontSize: 14,
+              lineHeight: 1,
+            },
+          }, '＋'),
+          h('input', {
+            value: title,
+            onChange: event => setTitle(event.target.value),
+            placeholder: tr('name'),
+            'aria-label': tr('name'),
+            className: 'dwp-input dwp-page-name dwp-title-input',
+            style: { ...inputStyle, flex: 1, minWidth: 0 },
+          }),
+        ),
         h('input', {
           value: url,
           onChange: event => setUrl(event.target.value),
@@ -1028,22 +1090,24 @@ window.__ModuleLoader__.load({
           autoCapitalize: 'off',
           autoCorrect: 'off',
           className: 'dwp-input dwp-page-url',
-          style: inputStyle,
+          style: { ...inputStyle, width: '100%' },
         }),
-        h('label', { className: 'dwp-check', style: checkStyle },
-          h('input', {
-            type: 'checkbox',
-            checked: toolbar,
-            onChange: event => setToolbar(event.target.checked),
-            style: { accentColor: 'var(--dsw-alias-brand-primary)' },
-          }),
-          tr('toolbar'),
+        h('div', { className: 'dwp-card-foot' },
+          h('label', { className: 'dwp-check', style: { ...checkStyle, flex: 1 } },
+            h('input', {
+              type: 'checkbox',
+              checked: toolbar,
+              onChange: event => setToolbar(event.target.checked),
+              style: { accentColor: 'var(--dsw-alias-brand-primary)' },
+            }),
+            tr('toolbar'),
+          ),
+          h('button', {
+            type: 'submit',
+            className: 'dwp-button',
+            style: smallButtonStyle,
+          }, tr('add')),
         ),
-        h('button', {
-          type: 'submit',
-          className: 'dwp-button',
-          style: smallButtonStyle,
-        }, tr('add')),
         error ? h('div', { className: 'dwp-page-error', style: errorStyle }, tr(error)) : null,
       )
     }
