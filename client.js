@@ -430,7 +430,7 @@ window.__ModuleLoader__.load({
   align-items: center;
   justify-content: center;
   width: 28px;
-  height: 44px;
+  height: 28px;
   padding: 0;
   box-sizing: border-box;
   border: 1px solid var(--dsw-alias-border-l2);
@@ -637,8 +637,6 @@ window.__ModuleLoader__.load({
       const rect = state === undefined ? null : state.rect
       const visible = state !== undefined && state.active && rect !== null
       const showFrame = everMounted || rect !== null
-      const darwin = typeof document !== 'undefined'
-        && document.documentElement.getAttribute('data-platform') === 'darwin'
       const showToolbar = page.toolbar === true
 
       React.useEffect(() => {
@@ -775,10 +773,10 @@ window.__ModuleLoader__.load({
         className: 'dwp-settings-tab',
         inert: settingsOpen ? '' : undefined,
         style: {
-          visibility: settingsOpen ? 'hidden' : 'visible',
+          visibility: visible && !settingsOpen ? 'visible' : 'hidden',
           pointerEvents: visible && !settingsOpen ? 'auto' : 'none',
         },
-      }, h(GearIcon, { size: 15 })) : null
+      }, h(GearIcon, { size: 14 })) : null
 
       return h('div', {
         'data-web-panel-surface': page.id,
@@ -791,7 +789,6 @@ window.__ModuleLoader__.load({
           width: rect === null ? 0 : rect.width,
           height: rect === null ? 0 : rect.height,
           boxSizing: 'border-box',
-          paddingTop: darwin ? 'var(--dsh-frame-top-clearance, 48px)' : 0,
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
