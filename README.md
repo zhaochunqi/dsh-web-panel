@@ -36,8 +36,8 @@ after installation.
 
 ## Configure pages
 
-Open **Page settings** from the left sidebar's **More** menu (「更多」 →
-页面设置). It is not drawn over the web page.
+Open **Page settings** with the gear button at the bottom-right of the panel.
+It floats above the page and stays out of the page's own layout.
 
 The **Pages** sheet lets you:
 
@@ -58,7 +58,7 @@ the current session. Settings are not committed to the repository. The
 - With **Address bar** enabled: **Go** loads the typed address, **↻** reloads,
   and **↗** opens the typed address in your browser.
 - With it disabled: the page fills the panel; open Page settings from the
-  sidebar More menu.
+  bottom-right gear.
 - Switching to another left-sidebar panel hides the iframe instead of
   destroying it. Switching back keeps the page, scroll position and draft.
 - An entry's iframe is created on first visit and then stays mounted for the

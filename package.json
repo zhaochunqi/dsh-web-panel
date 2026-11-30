@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-web-panel",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "private": true,
   "type": "module",
   "description": "A multi-entry, keep-alive web page panel for DeepSeek Harness.",

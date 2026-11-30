@@ -157,7 +157,6 @@ window.__ModuleLoader__.load({
       pages: [],
       disposers: new Map(),
       listeners: new Set(),
-      pendingSettings: new Set(),
       storageFailed: false,
 
       subscribe(listener) {
@@ -177,7 +176,6 @@ window.__ModuleLoader__.load({
         }
         this.disposers.clear()
         this.listeners.clear()
-        this.pendingSettings.clear()
       },
 
       registerSidebar(page, index) {
@@ -243,32 +241,6 @@ window.__ModuleLoader__.load({
         } catch {
           return false
         }
-      },
-
-      requestSettings(id) {
-        this.pendingSettings.add(id)
-        const version = pageVersions.get(id) ?? { version: 0, urlVersion: 0 }
-        version.version += 1
-        pageVersions.set(id, version)
-        notifyPage(id)
-      },
-
-      openSettings() {
-        let active = null
-        try {
-          active = this.ctx.layout.panelInfo.getSnapshot().activePanelId
-        } catch {
-          /* The layout service can be unavailable during teardown. */
-        }
-        let id = typeof active === 'string' && active.startsWith(SIDEBAR_PREFIX)
-          ? active.slice(SIDEBAR_PREFIX.length)
-          : null
-        if (id === null || !this.pages.some(page => page.id === id)) {
-          id = this.pages.length > 0 ? this.pages[0].id : null
-        }
-        if (id === null) return
-        this.ctx.layout.selectPanel(this.activeKey(id))
-        this.requestSettings(id)
       },
 
       bumpPage(id, urlChanged) {
@@ -389,28 +361,27 @@ window.__ModuleLoader__.load({
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
 }
-.dwp-menu-action {
+.dwp-settings-fab {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
+  justify-content: center;
+  width: 32px;
   height: 32px;
-  padding: 0 10px;
+  padding: 0;
   box-sizing: border-box;
-  border: 0;
-  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-overlay);
   color: var(--dsw-alias-label-primary);
-  font-size: 13px;
-  font-family: inherit;
-  text-align: left;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
   cursor: pointer;
 }
-.dwp-menu-action:hover {
+.dwp-settings-fab:hover {
   background: var(--dsw-alias-bg-layer-2);
-}
-.dwp-menu-action:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
-  outline-offset: -2px;
 }
 .dwp-button {
   height: 26px;
@@ -454,6 +425,7 @@ window.__ModuleLoader__.load({
 .dwp-button:focus-visible,
 .dwp-icon-button:focus-visible,
 .dwp-icon-link:focus-visible,
+.dwp-settings-fab:focus-visible,
 .dwp-input:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
@@ -562,22 +534,6 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function MenuSettingsAction({ onDismiss }) {
-      return h('button', {
-        type: 'button',
-        role: 'menuitem',
-        className: 'dwp-menu-action',
-        title: tr('settings'),
-        onClick: () => {
-          if (typeof onDismiss === 'function') onDismiss()
-          controller.openSettings()
-        },
-      },
-        h(GearIcon, { size: 16 }),
-        h('span', null, tr('settings')),
-      )
-    }
-
     function PageIcon({ page, size, active }) {
       const letter = Array.from(page.title)[0]
       return h('div', {
@@ -671,6 +627,7 @@ window.__ModuleLoader__.load({
       const [reloadNonce, setReloadNonce] = React.useState(0)
       const [everMounted, setEverMounted] = React.useState(false)
       const [settingsOpen, setSettingsOpen] = React.useState(false)
+      const settingsButtonRef = React.useRef(null)
       const rect = state === undefined ? null : state.rect
       const visible = state !== undefined && state.active && rect !== null
       const showFrame = everMounted || rect !== null
@@ -690,13 +647,6 @@ window.__ModuleLoader__.load({
         setReady(false)
         setSlow(false)
       }, [url, reloadNonce])
-
-      React.useEffect(() => {
-        if (controller.pendingSettings.has(page.id)) {
-          controller.pendingSettings.delete(page.id)
-          setSettingsOpen(true)
-        }
-      }, [version.version, page.id])
 
       React.useEffect(() => {
         setSlow(false)
@@ -733,6 +683,9 @@ window.__ModuleLoader__.load({
 
       const closeSettings = () => {
         setSettingsOpen(false)
+        requestAnimationFrame(() => {
+          if (settingsButtonRef.current !== null) settingsButtonRef.current.focus()
+        })
       }
 
       const draftUrl = normalizeUrl(draft)
@@ -851,7 +804,14 @@ window.__ModuleLoader__.load({
               pointerEvents: visible && !settingsOpen ? 'auto' : 'none',
             },
           }) : null,
-          floatingGear,
+          visible && !settingsOpen ? h('button', {
+            ref: settingsButtonRef,
+            type: 'button',
+            className: 'dwp-settings-fab',
+            title: tr('settings'),
+            'aria-label': tr('settings'),
+            onClick: () => setSettingsOpen(true),
+          }, h(GearIcon, { size: 16 })) : null,
           settingsOpen ? h(PageSettings, { onClose: closeSettings }) : null,
         ),
       )
@@ -1152,14 +1112,6 @@ window.__ModuleLoader__.load({
         }
         tr = ctx.locale.bind(NS)
 
-        const disposeMenuSettings = ctx.slots.inject('sidebar.panellist.actions', () => ctx.slots.register({
-          name: 'sidebar.panellist.actions',
-          id: 'web-panel-settings',
-          order: 20,
-          label: () => tr('settings'),
-          locale: NS,
-        }, MenuSettingsAction))
-
         controller.disposeAll()
         surfaces.clear()
         surfaceListeners.clear()
@@ -1177,7 +1129,6 @@ window.__ModuleLoader__.load({
           pageVersionListeners.clear()
           for (const dispose of disposeLocale) dispose()
           disposeStyleHost()
-          disposeMenuSettings()
         }
       },
     }

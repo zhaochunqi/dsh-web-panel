@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "网页面板",
-    "description": "为网页添加左侧入口。从左侧栏「更多」菜单打开「页面设置」，可增删改页面，并单独设置该入口是否显示地址栏；配置保存在本机。每个入口用 iframe 加载 http(s) 页面，切换面板时保持挂载。默认入口是 Open WebUI，不显示地址栏。发送 X-Frame-Options 或 CSP frame-ancestors 的站点会拒绝嵌入，可用箭头在浏览器中打开。"
+    "description": "为网页添加左侧入口。点击面板右下角的齿轮按钮打开「页面设置」，可增删改页面，并单独设置该入口是否显示地址栏；配置保存在本机。每个入口用 iframe 加载 http(s) 页面，切换面板时保持挂载。默认入口是 Open WebUI，不显示地址栏。发送 X-Frame-Options 或 CSP frame-ancestors 的站点会拒绝嵌入，可用箭头在浏览器中打开。"
   }
 }
